@@ -10,6 +10,7 @@ vim.opt.smartindent = true
 
 vim.opt.guicursor = "n-v-c:block,i-ci-ve:hor40,r-cr:hor20,o:hor50,a:blinkwait10-blinkoff5-blinkon5-Cursor"
 
+
 -- enable mouse mode, useful for resizing splits
 vim.opt.mouse = "a"
 
@@ -51,3 +52,21 @@ end)
 
 vim.o.winblend = 0
 vim.o.pumblend = 0
+
+
+-- Over SSH, copy to the local clipboard with OSC52. Paste reads the last yank
+-- instead of querying the terminal, which most terminals block or prompt for.
+if vim.env.SSH_TTY then
+        local osc52 = require("vim.ui.clipboard.osc52")
+        local function paste()
+                return { vim.fn.split(vim.fn.getreg(""), "\n"), vim.fn.getregtype("") }
+        end
+        vim.g.clipboard = {
+                name = "OSC 52",
+                copy = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
+                paste = { ["+"] = paste, ["*"] = paste },
+        }
+end
+
+-- read buffer when it was changed outside of nvim
+vim.o.autoread = true
