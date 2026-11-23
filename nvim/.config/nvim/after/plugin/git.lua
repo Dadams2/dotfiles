@@ -1,5 +1,3 @@
-require("diffview").setup()
-
 vim.keymap.set("n", "<leader>dd", function()
 	if next(require("diffview.lib").views) == nil then
 		vim.cmd("DiffviewOpen")
