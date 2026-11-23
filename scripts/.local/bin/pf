@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# pf: forward remote ports to localhost over one shared SSH connection,
+# like VS Code Remote-SSH's automatic port forwarding.
+#
+#   pf <host> -w             watch the remote's listening ports and forward/unforward them automatically
+#   pf <host> <port>...      forward ports (local port = remote port)
+#   pf <host> -c <port>...   cancel forwards
+#   pf <host> -x             close the shared connection (drops every forward)
+#
+# Env: PF_IGNORE (ports never auto-forwarded), PF_MIN_PORT (default 1024), PF_INTERVAL (seconds, default 2)
+#
+# Tailscale hosts don't need this: browse http://<host>:<port> directly (server must bind 0.0.0.0).
+
+set -euo pipefail
+
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+[[ $# -ge 2 ]] || usage 1
+host=$1
+shift
+
+PF_IGNORE="${PF_IGNORE:-}"
+PF_MIN_PORT="${PF_MIN_PORT:-1024}"
+PF_INTERVAL="${PF_INTERVAL:-2}"
+
+mkdir -p "$HOME/.ssh/sessions"
+SSH=(ssh -o ControlMaster=auto -o "ControlPath=$HOME/.ssh/sessions/pf-%C" -o ControlPersist=10m)
+
+master_up() { "${SSH[@]}" -O check "$host" &>/dev/null; }
+ensure_master() { master_up || "${SSH[@]}" -fN "$host"; }
+
+forward() {
+    if "${SSH[@]}" -O forward -L "$1:localhost:$1" "$host" &>/dev/null; then
+        echo "→ forwarded localhost:$1"
+    else
+        echo "! couldn't forward $1 (local port in use?)"
+    fi
+}
+
+cancel() {
+    "${SSH[@]}" -O cancel -L "$1:localhost:$1" "$host" &>/dev/null && echo "✗ stopped localhost:$1" || true
+}
+
+# Remote TCP ports in LISTEN state, filtered by PF_MIN_PORT and PF_IGNORE
+remote_ports() {
+    "${SSH[@]}" "$host" 'ss -ltnH 2>/dev/null || netstat -ltn 2>/dev/null | tail -n +3' \
+        | awk '{print $4}' | grep -oE '[0-9]+$' | sort -un \
+        | while read -r p; do
+            [[ $p -ge $PF_MIN_PORT ]] && ! in_list "$p" "$PF_IGNORE" && echo "$p"
+        done || true
+}
+
+in_list() { [[ " $2 " == *" $1 "* ]]; }
+
+watch_ports() {
+    local current="" ports p next
+    trap 'for p in $current; do cancel "$p"; done; exit 0' INT TERM
+    echo "watching $host for listening ports (ctrl-c to stop)"
+    while true; do
+        if ! master_up; then
+            # connection dropped (sleep/network change): forwards are gone, rebuild from scratch
+            [[ -n "$current" ]] && echo "! connection to $host lost, reconnecting"
+            current=""
+            ensure_master || { sleep "$PF_INTERVAL"; continue; }
+        fi
+        ports=$(remote_ports | tr '\n' ' ')
+        for p in $ports; do
+            in_list "$p" "$current" || { forward "$p"; current="$current $p"; }
+        done
+        next=""
+        for p in $current; do
+            if in_list "$p" "$ports"; then next="$next $p"; else cancel "$p"; fi
+        done
+        current=$next
+        sleep "$PF_INTERVAL"
+    done
+}
+
+case "$1" in
+    -h|--help) usage ;;
+    -w|--watch) ensure_master; watch_ports ;;
+    -x|--exit) "${SSH[@]}" -O exit "$host" ;;
+    -c|--cancel) shift; for p in "$@"; do cancel "$p"; done ;;
+    *) ensure_master; for p in "$@"; do forward "$p"; done ;;
+esac
