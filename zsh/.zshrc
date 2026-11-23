@@ -212,6 +212,7 @@ export NVM_DIR="$HOME/.nvm"
 # Added by Antigravity
 export PATH="/Users/DAADAMS/.antigravity/antigravity/bin:$PATH"
 
+<<<<<<< HEAD
 # Added by Antigravity CLI installer
 export PATH="/Users/DAADAMS/.local/bin:$PATH"
 
@@ -220,3 +221,16 @@ export PATH="/Users/DAADAMS/.antigravity-ide/antigravity-ide/bin:$PATH"
 
 # Added by the BaseRT installer
 export PATH="/Users/DAADAMS/.basert:$PATH"
+
+. "$HOME/.local/bin/env"
+
+# >>> juliaup initialize >>>
+
+# !! Contents within this block are managed by juliaup !!
+
+path=("${HOME}/.juliaup/bin" $path)
+export PATH
+# Tab completion for juliaup and julia channel selection
+[ -f "${HOME}/.julia/juliaup/completions/zsh.zsh" ] && source "${HOME}/.julia/juliaup/completions/zsh.zsh"
+
+# <<< juliaup initialize <<<
