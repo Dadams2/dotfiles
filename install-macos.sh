@@ -20,7 +20,7 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DOTFILES_DIR"
 
 # Stow packages
-PACKAGES=(zsh bash tmux vim kitty btop bottom)
+PACKAGES=(zsh bash tmux nvim kitty btop bottom scripts)
 
 echo "Stowing dotfiles..."
 for pkg in "${PACKAGES[@]}"; do
