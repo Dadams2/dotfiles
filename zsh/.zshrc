@@ -212,7 +212,6 @@ export NVM_DIR="$HOME/.nvm"
 # Added by Antigravity
 export PATH="/Users/DAADAMS/.antigravity/antigravity/bin:$PATH"
 
-<<<<<<< HEAD
 # Added by Antigravity CLI installer
 export PATH="/Users/DAADAMS/.local/bin:$PATH"
 
