@@ -1,6 +1,18 @@
 local blink = require("blink.cmp")
 
+-- On hosts that can't download blink's prebuilt Rust matcher, install-alma.sh writes the
+-- implementation to use ("prefer_rust" if it built the matcher with cargo, else "lua").
+local fuzzy = nil
+local fuzzy_impl_file = vim.fn.stdpath("data") .. "/blink-fuzzy-impl"
+if vim.uv.fs_stat(fuzzy_impl_file) then
+    fuzzy = {
+        implementation = vim.trim(vim.fn.readfile(fuzzy_impl_file)[1] or "lua"),
+        prebuilt_binaries = { download = false },
+    }
+end
+
 blink.setup({
+    fuzzy = fuzzy,
     keymap = {
         preset = 'default',
         ["<C-K>"] = { "select_prev", "fallback" },

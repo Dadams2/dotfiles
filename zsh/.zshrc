@@ -59,6 +59,10 @@ zstyle ':z4h:ssh:*'                   enable 'no'
 # initialize Zsh. After this point console I/O is unavailable until Zsh
 # is fully initialized. Everything that requires user interaction or can
 # perform network I/O must be done above. Everything else is best done below.
+#
+# Machine-local settings that must precede init (install-alma.sh writes this on
+# hosts where z4h's packages are seeded from git instead of downloaded).
+[[ -r ~/.zshrc.pre ]] && source ~/.zshrc.pre
 z4h init || return
 
 # Extend PATH.
@@ -102,16 +106,18 @@ alias tree='tree -a -I .git'
 alias mb=micromamba
 
 # replace ls with eza
-alias ls='eza -a --color=always --group-directories-first'                 # preferred listing
-alias l='eza -al --color=always --group-directories-first --icons=always'  # long format
-alias lst='eza -aT --color=always --group-directories-first'                # tree listing
-alias l.="eza -a | grep -e '^\.'"                                          # show only dotfiles
+if (( $+commands[eza] )); then
+    alias ls='eza -a --color=always --group-directories-first'                 # preferred listing
+    alias l='eza -al --color=always --group-directories-first --icons=always'  # long format
+    alias lst='eza -aT --color=always --group-directories-first'                # tree listing
+    alias l.="eza -a | grep -e '^\.'"                                          # show only dotfiles
+fi
 
 alias c='claude'
 alias co='code'
 
 # replace cat with bat
-alias cat='bat'
+(( $+commands[bat] )) && alias cat='bat'
 
 # git aliases
 alias gst='git status'
@@ -168,7 +174,8 @@ path=(~/.zsh/scripts $path)
 
 PATH="$PATH:$HOME/.emacs.d/bin"
 PATH="$PATH:$HOME/.cargo/bin"
-PATH="$PATH:$HOME/.local/bin"
+# before system dirs, so tools built into ~/.local win over older distro packages
+PATH="$HOME/.local/bin:$PATH"
 
 
 # bun
